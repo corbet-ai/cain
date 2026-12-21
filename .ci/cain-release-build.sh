@@ -43,9 +43,10 @@ grep -q "^version = \"$CIDR_RELEASE_VERSION\"$" "$work/Cargo.toml" || { echo "Ca
 rustc -vV >&2
 cargo build --locked --release --target "$target"
 
+mkdir -p "$CIDR_RELEASE_DIR"
 out="$CIDR_RELEASE_DIR/cain-v${CIDR_RELEASE_VERSION}-$target"
 install -m 0755 "$CARGO_TARGET_DIR/$target/release/cain" "$out"
 # The release file must be a static binary that runs anywhere, and it must answer with the released version.
 file -b "$out" | grep -q 'static' || { echo "cain is not statically linked: $(file -b "$out")" >&2; exit 1; }
 [ "$(env -i "$out" --version)" = "cain $CIDR_RELEASE_VERSION" ] || { echo "cain --version does not name $CIDR_RELEASE_VERSION" >&2; exit 1; }
-if grep -a -q -E "$work|$cargo_home|$sysroot" "$out"; then echo "a build path is left in cain" >&2; exit 1; fi
+if grep -a -q -F -e "$work" -e "$cargo_home" -e "$sysroot" "$out"; then echo "a build path is left in cain" >&2; exit 1; fi
