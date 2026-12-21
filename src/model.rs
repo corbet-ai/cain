@@ -311,6 +311,7 @@ impl NodeSet {
             }
         }
 
+        all_errors.sort_by(|a, b| a.file.cmp(&b.file));
         self.errors = all_errors;
         if self.errors.is_empty() {
             Ok(())
