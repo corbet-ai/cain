@@ -174,7 +174,7 @@ fn diagnose_toml_error(file: &str, text: &str) -> Vec<NodeError> {
 
     if let Some(val) = table.get("zone") {
         match val.as_str() {
-            Some("public" | "private" | "confidential") => {}
+            Some(s) if s.parse::<Zone>().is_ok() => {}
             Some(_) => errors.push(NodeError::new(
                 ErrorKind::InvalidZone,
                 file,

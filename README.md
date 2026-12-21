@@ -24,7 +24,7 @@ Each `*.toml` file in the nodes directory (default `nodes/`) declares one node. 
 |---|---|---|---|
 | `id` | string | yes | Unique lowercase identifier matching `[a-z0-9][a-z0-9-]*` |
 | `kind` | string | yes | Order kind this node can serve (matches `p/kinds/` shape `[a-z0-9][a-z0-9-]*`) |
-| `zone` | string | yes | Confidentiality zone: `public`, `private`, or `confidential` |
+| `zone` | string | yes | Confidentiality zone: `public`, `private`, or `confidential` (the zone type of [`caiz`](https://git.corbet.ch/corbet-ai/caiz)) |
 | `capacity` | integer | yes | Positive integer capacity units (`> 0`) |
 | `health` | string | no | Declared health: `declared` (default), `up`, `down`, or `draining` |
 | `notes` | string | no | Optional operator comment in TOML; ignored and never emitted |

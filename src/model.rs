@@ -5,30 +5,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// Data confidentiality zone, matching the `cai` order vocabulary.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Zone {
-    Public,
-    Private,
-    Confidential,
-}
-
-impl Zone {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Zone::Public => "public",
-            Zone::Private => "private",
-            Zone::Confidential => "confidential",
-        }
-    }
-}
-
-impl fmt::Display for Zone {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
+/// The family's data confidentiality zone, owned by `caiz`.
+pub use caiz::Zone;
 
 /// Declared node health state (data only; `cain` never probes machines).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Hash, Serialize, Deserialize)]

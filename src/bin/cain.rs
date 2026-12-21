@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use anyhow::Result;
+use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
 
@@ -35,8 +36,8 @@ enum NodesCmd {
     List {
         #[arg(long)]
         kind: Option<String>,
-        #[arg(long, value_enum)]
-        zone: Option<CliZone>,
+        #[arg(long, value_parser = zone_parser())]
+        zone: Option<Zone>,
         #[arg(long, value_enum)]
         health: Option<CliHealth>,
         #[arg(long)]
@@ -55,21 +56,9 @@ enum NodesCmd {
     },
 }
 
-#[derive(Debug, Clone, Copy, ValueEnum)]
-enum CliZone {
-    Public,
-    Private,
-    Confidential,
-}
-
-impl From<CliZone> for Zone {
-    fn from(value: CliZone) -> Self {
-        match value {
-            CliZone::Public => Zone::Public,
-            CliZone::Private => Zone::Private,
-            CliZone::Confidential => Zone::Confidential,
-        }
-    }
+/// `--zone` takes exactly the zone names `caiz` owns.
+fn zone_parser() -> impl TypedValueParser<Value = Zone> {
+    PossibleValuesParser::new(caiz::ALL.map(Zone::as_str)).try_map(|name| name.parse::<Zone>())
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -125,13 +114,12 @@ fn run(cli: Cli) -> Result<ExitCode> {
                         return Ok(ExitCode::from(1));
                     }
                 };
-                let want_zone = zone.map(Zone::from);
                 let want_health = health.map(Health::from);
                 let filtered: Vec<&Node> = set
                     .nodes()
                     .iter()
                     .filter(|n| kind.as_deref().is_none_or(|k| n.kind == k))
-                    .filter(|n| want_zone.is_none_or(|z| n.zone == z))
+                    .filter(|n| zone.is_none_or(|z| n.zone == z))
                     .filter(|n| want_health.is_none_or(|h| n.health == h))
                     .collect();
                 if json {

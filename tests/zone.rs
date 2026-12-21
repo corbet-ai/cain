@@ -1,0 +1,11 @@
+//! The node zone is the family's zone type from `caiz`, not a local copy.
+
+#[test]
+fn a_loaded_node_carries_the_caiz_zone() {
+    for zone in caiz::ALL {
+        let text = format!("id = \"n\"\nkind = \"act\"\nzone = \"{zone}\"\ncapacity = 1\n");
+        let node = cain::registry::load_str(&text).expect("valid node");
+        let loaded: caiz::Zone = node.zone;
+        assert_eq!(loaded, zone);
+    }
+}
