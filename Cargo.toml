@@ -2,6 +2,7 @@
 name = "cain"
 version = "0.1.0"
 edition = "2024"
+license = "LGPL-3.0-only WITH LGPL-3.0-linking-exception"
 description = "cain: Nodes — declared execution nodes (where a run may land), the node registry the cai order consults"
 repository = "https://git.corbet.ch/corbet-ai/cain"
 publish = false

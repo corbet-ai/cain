@@ -54,7 +54,8 @@ cain --version
 
 ## Licence
 
-LGPL-3.0-only WITH LGPL-3.0-linking-exception.
+LGPL-3.0-only WITH LGPL-3.0-linking-exception. See `LICENSE` and
+`LICENSES/`.
 
 ## Build and check
 
