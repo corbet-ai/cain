@@ -1,0 +1,12 @@
+# Example declared execution node (fixture data, not a real machine).
+
+# Unique lowercase node identifier matching [a-z0-9][a-z0-9-]*.
+id = "node-alpha"
+# Order kind this node can serve (matches p/kinds/ names).
+kind = "act"
+# Confidentiality zone: public, private, or confidential.
+zone = "private"
+# Positive integer unit capacity declared for this node.
+capacity = 4
+# Declared health data (declared, up, down, or draining); cain never probes.
+health = "declared"
