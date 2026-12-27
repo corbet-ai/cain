@@ -259,3 +259,64 @@ capacity = 2
     assert_eq!(errors[2]["file"], "03-bad-zone.toml");
     assert_eq!(errors[2]["field"], "zone");
 }
+
+#[cfg(unix)]
+#[test]
+fn non_regular_toml_entries_are_rejected_without_hanging() {
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+
+    let dir = TempDir::new().unwrap();
+    let fifo = dir.path().join("01-fifo.toml");
+    let mkfifo = Command::new("mkfifo")
+        .arg(&fifo)
+        .status()
+        .expect("run mkfifo");
+    assert!(mkfifo.success(), "mkfifo failed");
+    std::os::unix::fs::symlink("/dev/null", dir.path().join("02-devnull.toml")).unwrap();
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_cain"))
+        .arg("--nodes")
+        .arg(dir.path())
+        .args(["nodes", "check", "--json"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn cain");
+
+    let deadline = Instant::now() + Duration::from_millis(500);
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("try_wait") {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("cain hung on non-regular toml file");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    let out = child.wait_with_output().expect("collect output");
+    assert!(!status.success());
+    let v: Value = serde_json::from_slice(&out.stdout).expect("parse check failure json");
+    assert_eq!(v["ok"], Value::Bool(false));
+    let errors = v["errors"].as_array().expect("errors array");
+    assert_eq!(errors.len(), 2);
+    assert_eq!(errors[0]["file"], "01-fifo.toml");
+    assert_eq!(errors[0]["kind"], "io_error");
+    assert_eq!(errors[1]["file"], "02-devnull.toml");
+    assert_eq!(errors[1]["kind"], "io_error");
+
+    // Symlinks to regular TOML files remain accepted.
+    let target_dir = TempDir::new().unwrap();
+    let link_dir = TempDir::new().unwrap();
+    let target = target_dir.path().join("node.toml");
+    fs::write(
+        &target,
+        "id = \"node-link\"\nkind = \"act\"\nzone = \"public\"\ncapacity = 1\n",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(&target, link_dir.path().join("link.toml")).unwrap();
+    let ok = cain(link_dir.path(), &["nodes", "check", "--json"]);
+    assert!(ok.status.success(), "symlink to regular file should load");
+}

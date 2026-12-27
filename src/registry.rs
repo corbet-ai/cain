@@ -67,7 +67,9 @@ pub fn load(dir: &Path) -> Result<NodeSet, LoadError> {
             )));
         };
         let path = entry.path();
-        if !path.is_dir() && path.extension().and_then(|e| e.to_str()) == Some("toml") {
+        if path.extension().and_then(|e| e.to_str()) == Some("toml")
+            && !fs::metadata(&path).is_ok_and(|m| m.is_dir())
+        {
             paths.push(path);
         }
     }
@@ -82,6 +84,27 @@ pub fn load(dir: &Path) -> Result<NodeSet, LoadError> {
             .and_then(|n| n.to_str())
             .unwrap_or("unknown.toml")
             .to_owned();
+        match fs::metadata(&path) {
+            Ok(meta) if !meta.is_file() => {
+                load_errors.push(NodeError::new(
+                    ErrorKind::IoError,
+                    file,
+                    None,
+                    "node file is not a regular file",
+                ));
+                continue;
+            }
+            Err(_) => {
+                load_errors.push(NodeError::new(
+                    ErrorKind::IoError,
+                    file,
+                    None,
+                    "cannot read node file",
+                ));
+                continue;
+            }
+            Ok(_) => {}
+        }
         match fs::read_to_string(&path) {
             Ok(text) => match parse_node_toml(&file, &text) {
                 Ok(node) => entries.push(NodeEntry { file, node }),
