@@ -211,7 +211,6 @@ pub struct NodeSet {
     entries: Vec<NodeEntry>,
     nodes: Vec<Node>,
     load_errors: Vec<NodeError>,
-    errors: Vec<NodeError>,
 }
 
 impl NodeSet {
@@ -220,12 +219,10 @@ impl NodeSet {
         entries.sort_by(|a, b| a.file.cmp(&b.file));
         let mut nodes: Vec<Node> = entries.iter().map(|e| e.node.clone()).collect();
         nodes.sort_by(|a, b| a.id.cmp(&b.id));
-        let errors = load_errors.clone();
         Self {
             entries,
             nodes,
             load_errors,
-            errors,
         }
     }
 
@@ -269,11 +266,10 @@ impl NodeSet {
         }
 
         all_errors.sort_by(|a, b| a.file.cmp(&b.file));
-        self.errors = all_errors;
-        if self.errors.is_empty() {
+        if all_errors.is_empty() {
             Ok(())
         } else {
-            Err(LoadError::from_errors(self.errors.clone()))
+            Err(LoadError::from_errors(all_errors))
         }
     }
 
