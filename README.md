@@ -14,11 +14,11 @@ The signed letter table of the cai family runs: order → matching → orchestra
 
 ## No-probing rule
 
-Health is declared data (`declared`, `up`, `down`, or `draining`), written by whoever observes. Observation lives in `cai-o`; `cain` only reads declared TOML files under `--nodes` and never connects to, scans, or probes any machine.
+Health is declared data (`declared`, `up`, `down`, or `draining`), written by whoever observes. Observation lives in `caio`; `cain` only reads declared TOML files under `--nodes` and never connects to, scans, or probes any machine.
 
 ## Node file shape
 
-Each `*.toml` file in the nodes directory (default `nodes/`) declares one node. Unknown fields are rejected; an optional `notes` string is accepted and discarded so no free text ever enters memory or JSON output.
+Each `*.toml` file in the nodes directory (default `nodes/`) declares one node. Unknown fields are rejected; an optional `notes` string is accepted and discarded so no free text is kept or emitted.
 
 | Field | Type | Required | Description |
 |---|---|---|---|

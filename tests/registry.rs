@@ -41,7 +41,7 @@ fn valid_set_loads_and_lists_sorted_with_filters_and_json_shape() {
     let dir = TempDir::new().unwrap();
     write_node_file(
         dir.path(),
-        "z-first.toml",
+        "a-first.toml",
         r#"
 id = "node-beta"
 kind = "code-review"
@@ -53,7 +53,7 @@ notes = "internal operator note that must not appear in json"
     );
     write_node_file(
         dir.path(),
-        "a-second.toml",
+        "z-second.toml",
         r#"
 id = "node-alpha"
 kind = "act"
@@ -94,25 +94,59 @@ capacity = 8
     assert_eq!(arr[1].as_object().unwrap().len(), 5);
     assert!(arr[1].get("notes").is_none());
 
-    // Filter by --kind, --zone, and --health
-    let filtered = cain(
-        dir.path(),
-        &[
-            "nodes",
-            "list",
-            "--kind",
-            "code-review",
-            "--zone",
-            "public",
-            "--health",
-            "up",
-            "--json",
-        ],
-    );
-    assert!(filtered.status.success());
-    let farr: Vec<Value> = serde_json::from_slice(&filtered.stdout).expect("parse filtered json");
-    assert_eq!(farr.len(), 1);
-    assert_eq!(farr[0]["id"], "node-beta");
+    // Filter by --kind, --zone, and --health together, separately, and in conflict
+    for (args, expected_ids) in [
+        (
+            &[
+                "nodes",
+                "list",
+                "--kind",
+                "code-review",
+                "--zone",
+                "public",
+                "--health",
+                "up",
+                "--json",
+            ][..],
+            &["node-beta"][..],
+        ),
+        (
+            &["nodes", "list", "--kind", "code-review", "--json"][..],
+            &["node-beta"][..],
+        ),
+        (
+            &["nodes", "list", "--zone", "public", "--json"][..],
+            &["node-beta"][..],
+        ),
+        (
+            &["nodes", "list", "--health", "up", "--json"][..],
+            &["node-beta"][..],
+        ),
+        (
+            &[
+                "nodes",
+                "list",
+                "--kind",
+                "code-review",
+                "--zone",
+                "private",
+                "--health",
+                "up",
+                "--json",
+            ][..],
+            &[][..],
+        ),
+    ] {
+        let filtered = cain(dir.path(), args);
+        assert!(filtered.status.success(), "{args:?}");
+        let farr: Vec<Value> =
+            serde_json::from_slice(&filtered.stdout).expect("parse filtered json");
+        let ids: Vec<&str> = farr
+            .iter()
+            .map(|v| v["id"].as_str().expect("id string"))
+            .collect();
+        assert_eq!(ids, expected_ids, "{args:?}");
+    }
 }
 
 #[test]
@@ -129,6 +163,22 @@ capacity = 3
 health = "draining"
 notes = "ignored"
 "#,
+    );
+
+    let ok_human = cain(dir.path(), &["nodes", "show", "node-alpha"]);
+    assert!(ok_human.status.success());
+    assert!(ok_human.stderr.is_empty());
+    let stdout = String::from_utf8(ok_human.stdout).unwrap();
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(
+        lines,
+        vec![
+            "id: node-alpha",
+            "kind: act",
+            "zone: confidential",
+            "capacity: 3",
+            "health: draining",
+        ]
     );
 
     let ok_json = cain(dir.path(), &["nodes", "show", "node-alpha", "--json"]);

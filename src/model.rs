@@ -177,14 +177,6 @@ impl LoadError {
         self.primary().kind
     }
 
-    pub fn file(&self) -> &str {
-        &self.primary().file
-    }
-
-    pub fn other_file(&self) -> Option<&str> {
-        self.primary().other_file.as_deref()
-    }
-
     pub fn field(&self) -> Option<&str> {
         self.primary().field.as_deref()
     }
@@ -235,19 +227,6 @@ impl NodeSet {
             load_errors,
             errors,
         }
-    }
-
-    /// Construct a `NodeSet` directly from in-memory nodes (primarily for tests).
-    pub fn from_nodes(nodes: Vec<Node>) -> Self {
-        let entries = nodes
-            .into_iter()
-            .enumerate()
-            .map(|(i, node)| NodeEntry {
-                file: format!("<node#{i}>"),
-                node,
-            })
-            .collect();
-        Self::from_parts(entries, Vec::new())
     }
 
     /// Validate all loaded entries: id/kind shapes, `capacity > 0`, and id uniqueness.
@@ -306,11 +285,6 @@ impl NodeSet {
     /// Look up a single node by `id`.
     pub fn get(&self, id: &str) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == id)
-    }
-
-    /// All collected load and validation errors.
-    pub fn errors(&self) -> &[NodeError] {
-        &self.errors
     }
 }
 
